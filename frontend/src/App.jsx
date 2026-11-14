@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
+import { sanitizeContent } from './sanitize';
 
 export default function App() {
   const [user, setUser] = useState(localStorage.getItem('username'));
@@ -100,7 +101,7 @@ function Notes({ onAuthError }) {
         <>
           <NewNote onCreated={load} />
           <form className="search" onSubmit={(e) => { e.preventDefault(); load(); }}>
-            <input placeholder="Caută după titlu..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input maxLength={30} aria-label="Search title, maximum 30 characters" placeholder="Caută după titlu..." value={search} onChange={(e) => setSearch(e.target.value)} />
             <button type="submit">Caută</button>
           </form>
         </>
@@ -113,7 +114,7 @@ function Notes({ onAuthError }) {
           <h3>{note.title}</h3>
           {note.username && <small>de {note.username}</small>}
           {/* Permitem formatare HTML în notițe (bold, italic...) */}
-          <div dangerouslySetInnerHTML={{ __html: note.content }} />
+          <div dangerouslySetInnerHTML={{ __html: sanitizeContent(note.content) }} />
           {tab === 'mine' && <button onClick={() => remove(note.id)}>Șterge</button>}
         </article>
       ))}

@@ -1,0 +1,37 @@
+{
+  "engine": "PGlite (PostgreSQL WASM), NestJS HTTP",
+  "observations": [
+    {
+      "check": "Original SQL, isolated database",
+      "loginBypassed": true,
+      "searchLeaksOtherOwner": true,
+      "rawDatabaseError": "unterminated quoted string at or near \"'\""
+    },
+    {
+      "check": "Fixed login: injection rejected",
+      "status": 401
+    },
+    {
+      "check": "Fixed search: SQL payload treated as text",
+      "status": 200,
+      "rows": []
+    },
+    {
+      "check": "Fixed search: 31 characters",
+      "status": 400,
+      "data": {
+        "message": "Cautarea trebuie sa fie un text de maximum 30 de caractere",
+        "error": "Bad Request",
+        "statusCode": 400
+      }
+    },
+    {
+      "check": "Fixed database error",
+      "status": 500,
+      "data": {
+        "statusCode": 500,
+        "message": "Internal server error"
+      }
+    }
+  ]
+}

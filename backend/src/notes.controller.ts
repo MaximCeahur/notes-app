@@ -6,6 +6,7 @@ import {
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Post,
   Query,
   Req,
@@ -21,17 +22,15 @@ export class NotesController {
 
   // Notițele mele, cu căutare după titlu
   @Get()
-  async list(@Req() req, @Query('search') search = '') {
-    try {
-      const result = await this.db.query(
-        `SELECT id, title, content, is_public, created_at FROM notes
-         WHERE user_id = ${req.user.sub} AND title ILIKE '%${search}%'
-         ORDER BY id DESC`,
-      );
-      return result.rows;
-    } catch (err) {
-      throw new BadRequestException(err.message);
+  async list(@Req() req, @Query('search') search: unknown = '') {
+    if (typeof search !== 'string' || [...search].length > 30) {
+      throw new BadRequestException('Cautarea trebuie sa fie un text de maximum 30 de caractere');
     }
+    const result = await this.db.query(
+      'SELECT id, title, content, is_public, created_at FROM notes WHERE user_id = $1 AND title ILIKE $2 ORDER BY id DESC',
+      [req.user.sub, `%${search}%`],
+    );
+    return result.rows;
   }
 
   // Notițele publice ale tuturor utilizatorilor
@@ -46,10 +45,10 @@ export class NotesController {
   }
 
   @Get(':id')
-  async get(@Param('id') id: string) {
+  async get(@Req() req, @Param('id', ParseIntPipe) id: number) {
     const result = await this.db.query(
-      'SELECT id, title, content, is_public, created_at FROM notes WHERE id = $1',
-      [id],
+      'SELECT id, title, content, is_public, created_at FROM notes WHERE id = $1 AND (user_id = $2 OR is_public)',
+      [id, req.user.sub],
     );
     if (result.rows.length === 0) {
       throw new NotFoundException('Notița nu există');
@@ -59,7 +58,7 @@ export class NotesController {
 
   @Post()
   async create(@Req() req, @Body() body: { title: string; content: string; isPublic?: boolean }) {
-    if (!body.title || !body.content) {
+    if (!body || typeof body.title !== 'string' || !body.title.trim() || typeof body.content !== 'string' || !body.content.trim() || (body.isPublic !== undefined && typeof body.isPublic !== 'boolean')) {
       throw new BadRequestException('Completează titlul și conținutul');
     }
     const result = await this.db.query(
@@ -71,8 +70,9 @@ export class NotesController {
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    await this.db.query('DELETE FROM notes WHERE id = $1', [id]);
+  async remove(@Req() req, @Param('id', ParseIntPipe) id: number) {
+    const result = await this.db.query('DELETE FROM notes WHERE id = $1 AND user_id = $2 RETURNING id', [id, req.user.sub]);
+    if (result.rows.length === 0) throw new NotFoundException('Notita nu exista');
     return { deleted: true };
   }
 }

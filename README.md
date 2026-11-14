@@ -1,45 +1,92 @@
-# Notițe – aplicație pentru laboratoarele de securitate web
+# Лабораторная №2 — SQL Injection и XSS, вариант 1
 
-> ⚠️ **Aplicație vulnerabilă intenționat, creată pentru învățare.** Conține greșeli de securitate puse cu bună știință. Nu o publica pe internet în forma aceasta. Rulează versiunea vulnerabilă doar local (`localhost`).
+Исправленное приложение «Заметки» преподавателя: NestJS + React + PostgreSQL.
+Для варианта 1 поиск идёт только по заголовку, лимит — 30 Unicode-символов,
+HTML — только `<b>` и `<i>`, без атрибутов.
 
-Pe parcursul semestrului lucrezi pe această aplicație: **NestJS + React + PostgreSQL**, în Docker. Găsești vulnerabilitățile, le repari, apoi publici aplicația în siguranță pe propriul server.
+Задание: https://github.com/sergiuchilat/security-course/blob/main/labs/lab2-injectii/README.md
 
-## Laboratoare
+## Основная среда — Ubuntu / WSL2
 
-| Lab | Tema | Fișa |
-|---|---|---|
-| 0 | Pregătirea spațiului de lucru (Linux sau Windows) | [laboratoare/lab0-pregatire](laboratoare/lab0-pregatire/README.md) |
-| 1 | Pornește aplicația și găsește riscurile | [laboratoare/lab1-docker](laboratoare/lab1-docker/README.md) |
-| 2 | SQL Injection și XSS | [laboratoare/lab2-injectii](laboratoare/lab2-injectii/README.md) |
-| 3 | Securizează login-ul și accesul la date | [laboratoare/lab3-autentificare](laboratoare/lab3-autentificare/README.md) |
-| 4 | Securizează serverul Linux (DigitalOcean) | [laboratoare/lab4-server-linux](laboratoare/lab4-server-linux/README.md) |
-| 5 | Deploy și securizarea serverului web (Nginx, HTTPS, GitHub Actions) | [laboratoare/lab5-server-web](laboratoare/lab5-server-web/README.md) |
+По общему руководству курса лабораторные 1–3 выполняются в Linux.
+На Windows команды нужно запускать в Ubuntu через WSL2, а проект хранить внутри Ubuntu.
+Рабочая папка: `/home/ceahu/projects/notes-app` — продолжение первой лабораторной.
 
-Fiecare fișă are la final tabelul cu **variantele individuale**.
+Руководство: https://github.com/sergiuchilat/security-course/blob/main/labs/lab0-pregatire/README.md.
 
-## Prezentări
+## Запуск с Docker в Ubuntu
 
-| Ora | Tema | Vizualizare în browser | Descărcare |
-|---|---|---|---|
-| 1 | Introducere în securitatea web și a serverelor | [PDF](prezentari/Lesson01_Introduction_to_Security.pdf) | [PowerPoint](https://github.com/sergiuchilat/notes-app/raw/main/prezentari/Lesson01_Introduction_to_Security.pptx) |
-| 2 | Studiu de caz: atacul cibernetic asupra serviciilor publice digitale din Moldova (octombrie 2026) | [PDF](prezentari/Case_Study_Moldova_eGov_Breach_2026.pdf) | [PowerPoint](https://github.com/sergiuchilat/notes-app/raw/main/prezentari/Case_Study_Moldova_eGov_Breach_2026.pptx) |
-
-## Pornire rapidă
+Нужны Node.js 22, Docker и Docker Compose. В терминале Ubuntu:
 
 ```bash
+cd ~/projects/notes-app
+node scripts/init-env.cjs
 docker compose up -d --build
 ```
 
-Deschide http://localhost:8080 și intră cu `alice` / `alice123`.
+Открыть http://localhost:8081 — порт варианта 1 из первой лабораторной.
+Тестовые аккаунты: `alice / alice123`, `bob / bob123`.
+API и PostgreSQL не публикуют порты на хост. Секреты генерируются в `.env`,
+который исключён из Git; повторный запуск генератора не меняет существующий файл.
 
-## Ce îți trebuie
+Для остановки: `docker compose down`. Данные остаются в томе `db-data`.
 
-- Laptop cu **Linux** (Ubuntu recomandat), minimum 8 GB RAM
-- **Docker** și Docker Compose, **Node.js 22**, **Git**, **VS Code**
-- Cont **GitHub** și cont **DigitalOcean** (din Lab 4)
+## Дополнительный запуск без Docker
 
-## Reguli
+Этот режим использует PGlite — PostgreSQL, скомпилированный в WebAssembly.
+Это удобный локальный режим и среда интеграционных тестов; Docker использует
+обычный PostgreSQL 17. Локальная база сохраняется в `.local-data` и не попадает в Git.
 
-- Atacurile se fac **doar** pe aplicația ta de pe laptop (`localhost`) și pe propriul server.
-- Pe serverul public ajunge doar codul **reparat**.
-- Fișierul `.env` (parole, chei) **nu** se urcă niciodată pe GitHub.
+Установить зависимости один раз:
+
+```bash
+npm --prefix backend ci
+npm --prefix frontend ci
+```
+
+В первом терминале:
+
+```bash
+npm run dev:api
+```
+
+Во втором терминале:
+
+```bash
+npm run dev:web
+```
+
+Открыть http://localhost:8081. Оба сервера слушают только loopback.
+Локальный API использует порт 3081; Vite перенаправляет `/api` на него.
+
+## Проверка и материалы
+
+```bash
+npm test
+npm run build
+```
+
+`npm test` проверяет настоящий HTTP API с SQL в изолированной PGlite,
+воспроизводит уязвимые запросы до исправления и проверяет исправленный код.
+Проверки XSS используют DOMPurify и jsdom с обработчиками событий.
+Результаты повторно записываются в `docs/api-evidence.json` и `docs/xss-evidence.json`.
+Тесты не подключаются к пользовательской базе и не удаляют её данные.
+
+- [Отчёт на русском простыми словами с ответами на вопросы](docs/REPORT.md).
+- [Список необходимых скриншотов](docs/SCREENSHOTS.md).
+- `docs/before/` — оригинальные файлы преподавателя для сравнения, с расширением `.txt`.
+
+Проверено: 10 тестов, сборка backend и frontend; после обновления lock-файлов
+`npm audit` сообщил 0 известных уязвимостей в обоих пакетах на момент выполнения.
+После переноса в Ubuntu повторно прошли 10 тестов и обе сборки.
+Docker Compose собрал и запустил приложение с настоящим PostgreSQL 17.
+Проверены сайт, вход, отказ при SQL Injection и граница поиска 30/31 символ.
+Результаты: `docs/docker-evidence.json`. Повторная проверка: `node scripts/docker-smoke.cjs`.
+Сохранены история первой лабораторной, её `.env` и все пользователи и заметки в прежнем томе базы.
+Основной проект теперь в Ubuntu: `/home/ceahu/projects/notes-app`, ветка `lab2-injections-v1`.
+Браузерные скриншоты пока не сделаны.
+Перед сдачей нужно сделать скриншоты и добавить в отчёт ссылку на коммит своего GitHub-репозитория.
+
+Это учебное приложение: например, хранение паролей открытым текстом осталось
+из исходного шаблона и требует отдельного исправления в работе об аутентификации.
+Не использовать его для настоящих пользовательских данных.

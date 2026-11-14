@@ -1,0 +1,11 @@
+{
+  "engine": "jsdom + DOMPurify, not a browser screenshot",
+  "payload": "<b onclick=\"window.xss=1\">bold</b><i style=\"color:red\">italic</i><img src=x onerror=\"window.xss=1\"><script>window.xss=1</script><u>underline</u>",
+  "before": {
+    "eventHandlerExecuted": true
+  },
+  "after": {
+    "html": "<b>bold</b><i>italic</i>underline",
+    "eventHandlerExecuted": false
+  }
+}

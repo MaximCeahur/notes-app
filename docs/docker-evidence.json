@@ -1,0 +1,29 @@
+{
+  "environment": "Ubuntu 24.04 / WSL2, Docker Compose, PostgreSQL 17, NestJS, Nginx",
+  "observations": [
+    {
+      "check": "Built React page through Nginx",
+      "status": 200
+    },
+    {
+      "check": "Normal login through Nginx and PostgreSQL 17",
+      "status": 201
+    },
+    {
+      "check": "SQL injection login rejected",
+      "status": 401
+    },
+    {
+      "check": "Search: ' OR TRUE --",
+      "status": 200
+    },
+    {
+      "check": "Search: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "status": 200
+    },
+    {
+      "check": "Search: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "status": 400
+    }
+  ]
+}

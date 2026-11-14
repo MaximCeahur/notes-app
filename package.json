@@ -1,0 +1,10 @@
+{
+  "name": "security-lab2-variant1",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend run build && node --test scripts/security.test.cjs && node --test frontend/security.test.js",
+    "dev:api": "npm --prefix backend run build && node scripts/local-app.cjs",
+    "dev:web": "npm --prefix frontend run dev -- --host 127.0.0.1 --port 8081 --strictPort"
+  }
+}
