@@ -47,7 +47,7 @@ export class NotesController {
   @Get(':id')
   async get(@Req() req, @Param('id', ParseIntPipe) id: number) {
     const result = await this.db.query(
-      'SELECT id, title, content, is_public, created_at FROM notes WHERE id = $1 AND (user_id = $2 OR is_public)',
+      'SELECT id, title, content, is_public, created_at FROM notes WHERE id = $1 AND user_id = $2',
       [id, req.user.sub],
     );
     if (result.rows.length === 0) {
@@ -71,8 +71,8 @@ export class NotesController {
 
   @Delete(':id')
   async remove(@Req() req, @Param('id', ParseIntPipe) id: number) {
-    const result = await this.db.query('DELETE FROM notes WHERE id = $1 AND user_id = $2 RETURNING id', [id, req.user.sub]);
-    if (result.rows.length === 0) throw new NotFoundException('Notita nu exista');
+    const result = await this.db.query('DELETE FROM notes WHERE id = $1 AND user_id = $2', [id, req.user.sub]);
+    if (result.rowCount === 0) throw new NotFoundException('Notița nu există');
     return { deleted: true };
   }
 }

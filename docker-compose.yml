@@ -18,6 +18,7 @@ services:
     env_file: .env
     environment:
       DB_HOST: db
+      TRUST_PROXY: "1"
     depends_on:
       db:
         condition: service_healthy

@@ -3,27 +3,24 @@
 const { randomBytes } = require('node:crypto');
 process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
 require('../backend/node_modules/reflect-metadata');
-const { Module } = require('../backend/node_modules/@nestjs/common');
+
 const { NestFactory } = require('../backend/node_modules/@nestjs/core');
 const { PGlite } = require('../backend/node_modules/@electric-sql/pglite');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { DbService } = require('../backend/dist/db.service');
-const { NotesController } = require('../backend/dist/notes.controller');
-const { AuthController } = require('../backend/dist/auth.controller');
-const { HealthController } = require('../backend/dist/health.controller');
+const { AppModule } = require('../backend/dist/app.module');
 
 async function createLocalApp({ persistent = false } = {}) {
   const db = new PGlite(persistent ? join(__dirname, '../.local-data') : undefined);
   const exists = await db.query("SELECT to_regclass('public.users') AS users");
   if (!exists.rows[0].users) await db.exec(readFileSync(join(__dirname, '../db/init.sql'), 'utf8'));
-  const adapter = { query: (sql, params = []) => db.query(sql, params) };
-  class LocalModule {}
-  Module({
-    controllers: [NotesController, AuthController, HealthController],
-    providers: [{ provide: DbService, useValue: adapter }],
-  })(LocalModule);
-  const app = await NestFactory.create(LocalModule, { logger: false });
+  const app = await NestFactory.create(AppModule, { logger: false });
+  const adapter = app.get(DbService);
+  adapter.query = async (sql, params = []) => {
+    const result = await db.query(sql, params);
+    return { ...result, rowCount: result.affectedRows ?? result.rows.length };
+  };
   app.setGlobalPrefix('api');
   try {
     await app.listen(persistent ? 3081 : 0, '127.0.0.1');

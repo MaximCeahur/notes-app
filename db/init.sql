@@ -15,8 +15,8 @@ CREATE TABLE notes (
 
 -- Utilizatori de test
 INSERT INTO users (username, password) VALUES
-  ('alice', 'alice123'),
-  ('bob',   'bob123');
+  ('alice', '$2b$10$sR.ieZHMV46Ook1ojVOKsOicYG0JOEe9rn1qKOtIb.dsxfSSPNHN6'),
+  ('bob', '$2b$10$B.s8xS8VL/qJvv/bJAFM8.CE9Yaig7I2XZyDb3YtoD3bJ/GpfD2Pi');
 
 -- Notițe de test
 INSERT INTO notes (user_id, title, content, is_public) VALUES
