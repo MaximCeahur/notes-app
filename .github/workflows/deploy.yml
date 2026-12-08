@@ -1,7 +1,7 @@
 name: Verify and deploy Notes App
 on:
   push:
-    branches: [main]
+    branches: [lab5-audit-check]
 permissions:
   contents: read
 concurrency:
@@ -22,9 +22,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      - name: Introduce the course audit fixture on the isolated runner
+        if: matrix.package == 'backend'
+        run: npm install --package-lock-only --save-exact lodash@4.17.15
       - run: npm audit --audit-level=high
       - run: npm run build
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
     steps:
