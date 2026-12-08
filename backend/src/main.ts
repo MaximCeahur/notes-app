@@ -5,7 +5,10 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+  const trustedProxyHops = process.env.TRUST_PROXY;
+  if (trustedProxyHops === '1' || trustedProxyHops === '2') {
+    app.set('trust proxy', Number(trustedProxyHops));
+  }
   app.setGlobalPrefix('api');
   await app.listen(3000);
   console.log('API pornit pe portul 3000');

@@ -1,5 +1,6 @@
 services:
   db:
+    restart: unless-stopped
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
@@ -14,15 +15,17 @@ services:
       timeout: 5s
       retries: 10
   api:
+    restart: unless-stopped
     build: ./backend
     env_file: .env
     environment:
       DB_HOST: db
-      TRUST_PROXY: "1"
+      TRUST_PROXY: "${TRUST_PROXY:-1}"
     depends_on:
       db:
         condition: service_healthy
   web:
+    restart: unless-stopped
     build: ./frontend
     depends_on:
       - api
